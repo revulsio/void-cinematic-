@@ -7,3 +7,8 @@ __pycache__/
 venv/
 *.dump
 *.backup
+voidcinema.sqlite3
+voidcinema.sqlite3-shm
+voidcinema.sqlite3-wal
+node_modules/
+.next/

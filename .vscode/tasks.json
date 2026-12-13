@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run Void Cinema Web",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"dev"
+			],
+			"windows": { "command": "npm.cmd" },
+			"isBackground": true
+		}
+	]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "void-cinema",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port 5001",
+    "build": "next build",
+    "start": "next start --port 5001",
+    "admin": "node --env-file-if-exists=.env scripts/next-admin.mjs",
+    "test": "node --test server/*.test.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "pg": "^8.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sharp": "^0.35.6"
+  }
+}

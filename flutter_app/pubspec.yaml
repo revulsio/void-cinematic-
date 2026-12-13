@@ -1,0 +1,41 @@
+name: moviedb_flutter
+description: "MovieDB cinema catalog."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  # Later releases removed Roboto Condensed from the package catalog.
+  google_fonts: 6.3.3
+  http: ^1.2.0
+  image_picker: ^1.2.4
+  lucide_icons_flutter: ^4.0.5
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  video_player: ^2.14.1
+  youtube_player_iframe: ^6.0.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/void_mark.png
+    - assets/fonts/roboto_condensed/
+  fonts:
+    # The package catalog only maps the Regular and Bold weights we use.
+    - family: RobotoCondensed
+      fonts:
+        - asset: assets/fonts/roboto_condensed/RobotoCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/roboto_condensed/RobotoCondensed-Black.ttf
+          weight: 900
