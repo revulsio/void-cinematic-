@@ -326,7 +326,13 @@ function configuredOrigin(value) {
   return url.origin;
 }
 
-const publicOrigin = () => configuredOrigin(process.env.VOID_PUBLIC_ORIGIN?.trim() || "");
+function publicOrigin() {
+  const explicit = process.env.VOID_PUBLIC_ORIGIN?.trim();
+  if (explicit) return configuredOrigin(explicit);
+  const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return process.env.VERCEL_ENV === "production" && domain
+    ? configuredOrigin(`https://${domain}`) : null;
+}
 const loopback = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
 const localOrigins = ["http://localhost:5001", "http://127.0.0.1:5001"];
 
