@@ -2,10 +2,11 @@ import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
 
 function connect() {
-  if (process.env.POSTGRES_DB) {
+  const databaseName = process.env.POSTGRES_DB || (process.env.VERCEL === "1" && process.env.POSTGRES_DATABASE);
+  if (databaseName) {
     const sslMode = process.env.POSTGRES_SSLMODE || "prefer";
     const options = {
-      database: process.env.POSTGRES_DB, user: process.env.POSTGRES_USER,
+      database: databaseName, user: process.env.POSTGRES_USER,
       password: process.env.POSTGRES_PASSWORD, host: process.env.POSTGRES_HOST || "localhost",
       port: Number(process.env.POSTGRES_PORT || 5432),
       connectionTimeoutMillis: 5000,
@@ -51,7 +52,7 @@ function connect() {
     };
   }
   if (process.env.VERCEL === "1") {
-    throw new Error("Vercel requires a persistent PostgreSQL database. Set POSTGRES_DB and its connection settings.");
+    throw new Error("Vercel requires a persistent PostgreSQL database. Set POSTGRES_DB or POSTGRES_DATABASE and its connection settings.");
   }
   const sqlite = new DatabaseSync(process.env.VOID_SQLITE_PATH || "voidcinema.sqlite3");
   sqlite.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;");
