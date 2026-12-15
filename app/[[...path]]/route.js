@@ -63,7 +63,8 @@ async function dispatch(request, context) {
         return new Response("Not found", { status: 404 });
       }
       const clientPath = path.slice(1).join("/");
-      const isScreen = /^(?:discover|search|genres|thriller|trailers|trending|settings|profile|movie|actor|saved|recommendations|admin)$/.test(clientPath)
+      const isScreen = /^(?:discover|search|genres|thriller|trailers|trending|settings|profile|movie|actor|saved|recommendations|admin|membership)$/.test(clientPath)
+        || clientPath === "membership/checkout"
         || /^(?:profile|movie|actor)\/[1-9]\d{0,15}$/.test(clientPath);
       const filename = resolve(webRoot, ...(path.length === 1 || isScreen ? ["index.html"] : path.slice(1)));
       if (!filename.startsWith(webRoot + sep)) return new Response("Not found", { status: 404 });

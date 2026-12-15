@@ -187,8 +187,8 @@ test("registers, resends and verifies a new account; grounds recommendations in 
     const { candidates } = JSON.parse(payload.messages[1].content);
     assert.equal(payload.model, "qwen2.5:1.5b");
     assert.equal(payload.stream, false);
-    assert.equal(candidates[0].title, "Castle");
-    return Response.json({ message: { content: JSON.stringify({ ids: [1, candidates[0].id, candidates[0].id] }) } });
+    assert.equal(candidates[0][1], "Castle");
+    return Response.json({ message: { content: JSON.stringify({ ids: [1, candidates[0][0], candidates[0][0]] }) } });
   });
   const tunnel = "https://16v9ms09-5001.asse.devtunnels.ms";
   process.env.VOID_TRUSTED_ORIGINS = tunnel;
@@ -382,8 +382,9 @@ test("password recovery expires and consumes codes, replaces the password, and r
   await query("DELETE FROM void_web_rate WHERE scope = ?", "auth");
   const email = "recovery@example.test";
   const password = "a unique old password";
-  const newPassword = "a unique new password";
-  let now = new Date().getTime();
+  const newPassword = "New!Pk82";
+  // Keep the initial unknown-address request and burst in one rate-limit bucket.
+  let now = Math.floor(Date.now() / 3_600_000) * 3_600_000 + 10_000;
   t.mock.method(Date, "now", () => now);
   await createUser({ email, name: "Recovery", password: await hashPassword(password), admin: true });
   const codes = [];
@@ -488,7 +489,7 @@ test("recommends up to three TMDB thrillers when local Ollama is unavailable", a
   assert.equal(result.data.mode, "catalog");
   assert.match(result.data.follow_up, /TMDB каталогоос/);
   assert.deepEqual(result.data.items.map(item => item.id), [900001, 900002, 900003]);
-  for (let i = 0; i < 9; i++) assert.equal((await recommend()).status, 200);
+  for (let i = 0; i < 29; i++) assert.equal((await recommend()).status, 200);
   assert.equal((await recommend()).status, 429);
   assert.equal(ollamaCalls, 1);
   assert.equal(tmdbCalls, 1);
@@ -519,7 +520,7 @@ test("applies actor, runtime, rating, year and family certification to TMDB disc
       with_cast: "31", "with_runtime.lte": "100", "vote_average.gte": "8",
       "primary_release_date.gte": "2015-01-01", certification_country: "US", "certification.lte": "PG",
     })) assert.equal(url.searchParams.get(key), expected);
-    return Response.json({ results: [{ id: 222001, title: "Family film" }] });
+    return Response.json({ results: [{ id: 222001, title: "Family film", release_date: "2018-05-01", genre_ids: [10751], runtime: 95 }] });
   });
   const result = await recommendations(["Family movies starring Tom Hanks, under 100 minutes since 2015 rated 8/10"], "en-US");
   assert.equal(result.mode, "catalog");

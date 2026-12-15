@@ -11,6 +11,7 @@ import 'cinema_navigation.dart';
 import 'cinema_router.dart';
 import 'cinema_search.dart';
 import 'movie_api.dart';
+import 'membership.dart';
 import 'movie_details.dart';
 import 'recommendation_chat.dart';
 import 'profile_page.dart';
@@ -94,13 +95,19 @@ class _MovieDbState extends State<MovieDb> {
         account: account, poster: poster),
       'actor' when id != null || name != null => PersonCredits(
         name: name ?? '', personId: id, account: account, poster: poster),
-      'profile' || 'saved' || 'recommendations' || 'admin' => FutureBuilder<void>(future: session, builder: (context, snapshot) {
+      'profile' || 'saved' || 'recommendations' || 'admin' || 'membership' => FutureBuilder<void>(future: session, builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         return ListenableBuilder(listenable: account, builder: (context, _) {
           if (account.username == null) return AccountPage(account: account, closeOnSuccess: false);
           return switch (parts.first) {
+            'membership' => MembershipPage(
+              account: account,
+              reference: parts.length == 2 && parts[1] == 'checkout'
+                  ? uri.queryParameters['reference'] ?? ''
+                  : null,
+            ),
             'saved' => SavedMovies(account: account, openMovie: openMovie),
             'recommendations' => RecommendationChat(account: account, poster: poster),
             'admin' => account.admin ? AdminDashboard(api: account.api) : Scaffold(
@@ -508,6 +515,11 @@ class _CatalogState extends State<Catalog> {
         sidebarAccount(action);
       },
       onLanguage: widget.onLanguageChanged, onTheme: widget.onToggleTheme,
+      onUpgrade: () {
+        if (drawer) Navigator.pop(context);
+        unawaited(openCinemaRoute<void>(this.context, Uri(path: '/membership'),
+          (_) => MembershipPage(account: account)));
+      },
       onCollapse: drawer ? null : () => setState(() => collapsed = !collapsed),
     ),
   );

@@ -88,6 +88,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Reset code'), findsOneWidget);
     expect(find.text('Update password'), findsOneWidget);
+    final newPassword = fields.at(2);
+    await tester.enterText(newPassword, '1234567');
+    await tester.tap(find.text('Update password'));
+    await tester.pump();
+    expect(find.text('Enter at least 8 characters.'), findsOneWidget);
+    await tester.enterText(newPassword, 'Test!234');
+    await tester.pump();
+    expect(tester.widget<TextFormField>(newPassword).validator!('Test!234'), isNull);
+    await tester.tap(find.byTooltip('Clear password'));
+    await tester.pump();
+    expect(tester.widget<TextFormField>(newPassword).controller!.text, isEmpty);
     expect(find.text('Check your email'), findsOneWidget);
   });
 

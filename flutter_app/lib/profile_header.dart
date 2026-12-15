@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'cinema_hover.dart';
+import 'membership.dart';
 
 class ProfileHeader extends StatefulWidget {
   const ProfileHeader({
@@ -19,12 +20,18 @@ class ProfileHeader extends StatefulWidget {
     required this.actions,
     required this.changePhotoLabel,
     this.onChangePhoto,
+    this.membershipPlan,
+    this.membershipAccent,
+    this.membershipDesign,
   });
 
   final String? cover, photo, memberSince, biography;
   final String name, handle, changePhotoLabel;
   final Widget actions;
   final VoidCallback? onChangePhoto;
+  final Object? membershipPlan;
+  final Color? membershipAccent;
+  final String? membershipDesign;
 
   @override
   State<ProfileHeader> createState() => _ProfileHeaderState();
@@ -278,9 +285,10 @@ class _ProfileHeaderState extends State<ProfileHeader> {
             Text(
               widget.handle,
               style: theme.textTheme.titleMedium?.copyWith(
-                color: colors.primary,
+                color: widget.membershipAccent ?? colors.primary,
               ),
             ),
+            MembershipBadge(widget.membershipPlan),
             if (widget.memberSince case final member?)
               Text(
                 member,
@@ -306,11 +314,13 @@ class _ProfileHeaderState extends State<ProfileHeader> {
     builder: (context, box) {
       final desktop = box.maxWidth >= 950;
       final tablet = box.maxWidth >= 620;
-      final coverHeight = desktop
+      final panorama = widget.membershipDesign == 'panorama';
+      final animated = panorama || widget.membershipDesign == 'marquee';
+      final coverHeight = (desktop
           ? 360.0
           : tablet
           ? 278.0
-          : 210.0;
+          : 210.0) + (panorama ? 62 : 0);
       final diameter = desktop
           ? 152.0
           : tablet
@@ -323,7 +333,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
       return FutureBuilder<Color?>(
         future: coverColor,
         builder: (context, snapshot) {
-          final accent = snapshot.data ?? theme.colorScheme.primary;
+          final accent = widget.membershipAccent ?? snapshot.data ?? theme.colorScheme.primary;
           final image = cover;
           final avatarWidget = avatar(context, diameter, accent);
           return Stack(
@@ -367,7 +377,21 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                           ),
                         ),
                       ),
-                      if (image != null) photograph(image),
+                      if (image != null)
+                        if (animated && !MediaQuery.disableAnimationsOf(context))
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 1.08, end: 1.0),
+                            duration: const Duration(milliseconds: 1500),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+                            child: photograph(image),
+                          )
+                        else photograph(image),
+                      if (animated)
+                        DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(
+                          center: panorama ? Alignment.topCenter : Alignment.topLeft,
+                          radius: 1.1, colors: [accent.withValues(alpha: .30), Colors.transparent],
+                        ))),
                       DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -393,7 +417,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                   inset,
                   18,
                 ),
-                child: desktop
+                child: desktop && !panorama
                     ? Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

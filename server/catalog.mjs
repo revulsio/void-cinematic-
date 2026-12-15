@@ -66,8 +66,10 @@ function ghibliMovie(raw) {
 
 function movie(raw) {
   return {
-    id: raw.id, title: raw.title || raw.original_title || "", year: (raw.release_date || "").slice(0, 4),
+    id: raw.id, title: raw.title || raw.original_title || "", original_title: raw.original_title,
+    year: (raw.release_date || "").slice(0, 4),
     description: raw.overview || "", image: image(raw.poster_path, "w500"), backdrop: image(raw.backdrop_path, "w1280"),
+    duration: raw.runtime,
     rating: raw.vote_count ? Math.round(raw.vote_average * 10) : null,
     genres: (raw.genre_ids || raw.genres?.map(item => item.id) || []).map(id => genres.get(id)).filter(Boolean),
     source: "TMDB",
@@ -152,14 +154,14 @@ function sortItems(items, sort) {
 }
 
 export async function browse({ q = "", genre = "", start, end, sort = "popular", page = 1, language, short = false,
-  minRating, minRuntime, maxRuntime, actorId, country, family = false }) {
+  minRating, minRuntime, maxRuntime, actorId, directorId, country, originalLanguage, family = false, guide = false }) {
   if (!token()) {
     const needle = q.toLowerCase();
     const films = (await ghibli()).filter(raw => (!genre || genre === "Animation")
       && (!short || (Number(raw.running_time) > 0 && Number(raw.running_time) < 90))
       && (!minRuntime || Number(raw.running_time) >= minRuntime)
       && (!maxRuntime || (Number(raw.running_time) > 0 && Number(raw.running_time) <= maxRuntime))
-      && !minRating && !actorId && !family && !country
+      && !minRating && !actorId && !directorId && !family && !country && !originalLanguage
       && (!start || Number(raw.release_date) >= start) && (!end || Number(raw.release_date) <= end)
       && [raw.title, raw.original_title, raw.director, raw.producer, raw.release_date]
         .some(value => String(value || "").toLowerCase().includes(needle)));
@@ -183,16 +185,23 @@ export async function browse({ q = "", genre = "", start, end, sort = "popular",
     if (sort === "rating") query["vote_count.gte"] = 50;
     if (genre) query.with_genres = genreIds.get(genre);
     if (actorId) query.with_cast = actorId;
+    if (directorId) query.with_crew = directorId;
     if (country) query.with_origin_country = country;
+    if (originalLanguage) query.with_original_language = originalLanguage;
+    if (sort === "underrated") {
+      query.sort_by = "vote_average.desc";
+      query["vote_count.gte"] = 50;
+      query["vote_count.lte"] = 1500;
+    }
     if (minRating) {
       query["vote_average.gte"] = minRating;
       query["vote_count.gte"] ??= 10;
     }
     if (minRuntime) query["with_runtime.gte"] = minRuntime;
     if (maxRuntime) query["with_runtime.lte"] = maxRuntime;
-    if (family) {
+    if (family || guide) {
       query.certification_country = "US";
-      query["certification.lte"] = "PG";
+      query["certification.lte"] = family ? "PG" : "PG-13";
     }
     if (short) {
       query["with_runtime.gte"] = 1;
@@ -207,9 +216,9 @@ export async function browse({ q = "", genre = "", start, end, sort = "popular",
 }
 
 export async function filmGuideCatalog(preferences, language) {
-  const { actor, similarTo, ...filters } = preferences;
+  const { actor, director, similarTo, ...filters } = preferences;
   if (!token()) {
-    if (actor || similarTo) return { items: [], source: "Studio Ghibli API" };
+    if (actor || director || similarTo) return { items: [], source: "Studio Ghibli API" };
     return browse({ ...filters, language });
   }
   const normalize = value => (value || "").trim().toLowerCase();
@@ -221,8 +230,15 @@ export async function filmGuideCatalog(preferences, language) {
       .some(name => normalize(name) === normalize(title))) ?? candidates[0];
   };
   const actorMatch = actor ? await lookup("person", actor) : null;
-  if (actor && !actorMatch) return { items: [], source: "TMDB" };
-  if (!similarTo) return browse({ ...filters, actorId: actorMatch?.id, language });
+  const directorMatch = director ? await lookup("person", director) : null;
+  if ((actor && !actorMatch) || (director && !directorMatch)) return { items: [], source: "TMDB" };
+  if (!similarTo) {
+    const result = await browse({ ...filters, actorId: actorMatch?.id, directorId: directorMatch?.id, language, guide: true });
+    if (!directorMatch) return result;
+    const credits = await tmdb(`person/${directorMatch.id}/movie_credits`, { language: "en-US" });
+    const directed = new Set((credits.crew || []).filter(person => person.job === "Director").map(person => person.id));
+    return { ...result, items: result.items.filter(item => directed.has(item.id)) };
+  }
 
   const seed = await lookup("movie", similarTo);
   if (!seed) return { items: [], source: "TMDB" };
@@ -232,15 +248,16 @@ export async function filmGuideCatalog(preferences, language) {
   const { genre, minRating, start, end, minRuntime, maxRuntime, family, country } = filters;
   const seen = new Set([seed.id]);
   const related = sources.flatMap(result => result.status === "fulfilled" ? result.value.results || [] : [])
-    .filter(raw => !raw.adult && Number.isSafeInteger(raw.id) && !seen.has(raw.id) && seen.add(raw.id))
+    .filter(raw => !raw.adult && Number.isSafeInteger(raw.id) && !seen.has(raw.id) && seen.add(raw.id)
+      && (!filters.originalLanguage || raw.original_language === filters.originalLanguage))
     .map(movie)
     .filter(item => (!genre || item.genres.includes(genre))
       && (!minRating || (item.rating ?? 0) >= minRating * 10)
       && (!start || Number(item.year) >= start) && (!end || (item.year && Number(item.year) <= end)));
-  if (!actorMatch && !minRuntime && !maxRuntime && !family && !country) return { items: related, source: "TMDB" };
+  if (!actorMatch && !directorMatch && !minRuntime && !maxRuntime && !family && !country) return { items: related, source: "TMDB", seed: movie(seed) };
 
   const checked = await Promise.allSettled(related.slice(0, 9).map(async item => {
-    const append = [family && "release_dates", actorMatch && "credits"].filter(Boolean).join(",");
+    const append = [family && "release_dates", (actorMatch || directorMatch) && "credits"].filter(Boolean).join(",");
     const detail = await tmdb(`movie/${item.id}`, { language, ...(append && { append_to_response: append }) });
     const runtime = detail.runtime;
     const usRatings = detail.release_dates?.results?.find(release => release.iso_3166_1 === "US")?.release_dates ?? [];
@@ -250,9 +267,33 @@ export async function filmGuideCatalog(preferences, language) {
       && (!family || usRatings.some(release => ["G", "PG"].includes(release.certification)))
       && (!country || detail.origin_country?.includes(country))
       && (!actorMatch || detail.credits?.cast?.some(member => member.id === actorMatch.id))
+      && (!directorMatch || detail.credits?.crew?.some(member => member.id === directorMatch.id && member.job === "Director"))
       ? { ...item, duration: runtime } : null;
   }));
-  return { items: checked.flatMap(result => result.status === "fulfilled" && result.value ? [result.value] : []), source: "TMDB" };
+  return { items: checked.flatMap(result => result.status === "fulfilled" && result.value ? [result.value] : []), source: "TMDB", seed: movie(seed) };
+}
+
+export async function guideMovie(id, language) {
+  if (id >= offset) return itemById(id, language);
+  const path = `movie/${id}`;
+  let detail = await tmdb(path, { language, append_to_response: "release_dates" });
+  const ratings = detail.release_dates?.results?.find(region => region.iso_3166_1 === "US")?.release_dates ?? [];
+  const certificates = ratings.map(entry => entry.certification).filter(Boolean);
+  const mature = certificates.some(cert => ["R", "NC-17", "X"].includes(cert));
+  if (detail.adult || (mature && !certificates.some(cert => ["G", "PG", "PG-13"].includes(cert)))) return null;
+  if (language !== "en-US" && !detail.overview) {
+    const fallback = await englishFallback(path, {});
+    if (fallback?.overview) detail = { ...detail, overview: fallback.overview };
+  }
+  return { ...movie(detail), duration: detail.runtime };
+}
+
+export async function guideMovieByTitle(title, language) {
+  if (!token()) return null;
+  const result = await tmdb("search/movie", { query: title, language, include_adult: "false" });
+  const key = title.toLowerCase();
+  const found = result.results?.find(raw => !raw.adult && [raw.title, raw.original_title].some(name => name?.toLowerCase() === key));
+  return found ? guideMovie(found.id, language) : null;
 }
 
 async function ghibliRecord(id) {

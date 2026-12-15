@@ -172,6 +172,41 @@ async function initialize(db) {
     new_email TEXT NOT NULL, digest TEXT NOT NULL, sent_at BIGINT NOT NULL,
     expires_at BIGINT NOT NULL, attempts INTEGER NOT NULL
   )`);
+  await db.query(`CREATE TABLE IF NOT EXISTS void_membership_plan (
+    id TEXT PRIMARY KEY, amount INTEGER NOT NULL, days INTEGER NOT NULL
+  )`);
+  await db.query(`INSERT INTO void_membership_plan (id, amount, days)
+    VALUES ('free', 0, 0), ('plus', 4900, 30), ('infinity', 9900, 30)
+    ON CONFLICT (id) DO NOTHING`);
+  await db.query(`CREATE TABLE IF NOT EXISTS void_membership_payment (
+    reference TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES accounts_user(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL REFERENCES void_membership_plan(id), amount INTEGER NOT NULL,
+    invoice_id TEXT UNIQUE, status TEXT NOT NULL, created_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL, paid_at BIGINT, payment_url TEXT, qr_code TEXT
+  )`);
+  await db.query(`CREATE TABLE IF NOT EXISTS void_membership_grant (
+    id TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES accounts_user(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL REFERENCES void_membership_plan(id), starts_at BIGINT NOT NULL,
+    ends_at BIGINT NOT NULL, revoked_at BIGINT
+  )`);
+  await db.query(`CREATE TABLE IF NOT EXISTS void_membership_audit (
+    id TEXT PRIMARY KEY, actor_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+    action TEXT NOT NULL, created_at BIGINT NOT NULL
+  )`);
+  await db.query(`CREATE TABLE IF NOT EXISTS void_membership_style (
+    user_id BIGINT PRIMARY KEY REFERENCES accounts_user(id) ON DELETE CASCADE,
+    accent TEXT NOT NULL
+  )`);
+  await db.query(`CREATE TABLE IF NOT EXISTS void_membership_design (
+    user_id BIGINT PRIMARY KEY REFERENCES accounts_user(id) ON DELETE CASCADE,
+    design TEXT NOT NULL
+  )`);
+  await db.query(`CREATE TABLE IF NOT EXISTS void_custom_collection (
+    id TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES accounts_user(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, movie_ids TEXT NOT NULL, created_at BIGINT NOT NULL
+  )`);
+  await db.query("CREATE INDEX IF NOT EXISTS void_membership_grant_owner ON void_membership_grant(user_id, ends_at)");
+  await db.query("CREATE INDEX IF NOT EXISTS void_membership_payment_owner ON void_membership_payment(user_id, created_at)");
   return db;
 }
 

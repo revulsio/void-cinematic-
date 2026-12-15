@@ -124,9 +124,9 @@ export async function finishPasswordReset(body, english) {
   const invalidCode = () => new HttpError(400, english ? "Incorrect or expired reset code. Request a new code if needed."
     : "Сэргээх код буруу эсвэл хугацаа нь дууссан. Шаардлагатай бол шинэ код хүснэ үү.");
   if (!validResetAddress(email) || !/^\d{6}$/.test(code)) throw invalidCode();
-  if (typeof password !== "string" || password.length < 10 || password.length > 128 || password !== confirm_password) {
-    throw new HttpError(400, english ? "Use 10–128 characters and confirm the same password."
-      : "10–128 тэмдэгттэй нууц үг оруулаад ижил утгаар давтана уу.");
+  if (typeof password !== "string" || password.length < 8 || password.length > 128 || password !== confirm_password) {
+    throw new HttpError(400, english ? "Use 8–128 characters and confirm the same password."
+      : "8–128 тэмдэгттэй нууц үг оруулаад ижил утгаар давтана уу.");
   }
   const key = resetKey(english);
   const updated = await transaction(async (run, postgres) => {
@@ -438,7 +438,7 @@ export async function register(context, body, english) {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const name = typeof body.full_name === "string" ? body.full_name.trim() : "";
   if (name.length < 2 || name.length > 100 || email.length > 254 || !emailPattern.test(email)
-    || typeof password !== "string" || password.length < 10 || password.length > 128
+    || typeof password !== "string" || password.length < 8 || password.length > 128
     || password !== confirm_password || accept_terms !== true) {
     throw new HttpError(400, english ? "Check your name, email, password and terms." : "Нэр, имэйл, нууц үг болон нөхцөлөө шалгана уу.");
   }

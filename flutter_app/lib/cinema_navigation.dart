@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'account.dart';
 import 'brand.dart';
 import 'cinema_hover.dart';
+import 'membership.dart';
 
 String navText(String language, String english, String mongolian) =>
     language == 'en' ? english : mongolian;
@@ -28,7 +29,7 @@ typedef CinemaDestination = (int id, IconData icon, String title);
 class CinemaSidebar extends StatelessWidget {
   const CinemaSidebar({super.key, required this.language, required this.account,
     required this.selected, required this.collapsed, required this.onPick,
-    required this.onLanguage, required this.onTheme, required this.onAccount, this.onCollapse});
+    required this.onLanguage, required this.onTheme, required this.onAccount, this.onCollapse, this.onUpgrade});
 
   static const expandedWidth = 224.0;
   static const collapsedWidth = 72.0;
@@ -40,6 +41,7 @@ class CinemaSidebar extends StatelessWidget {
   final ValueChanged<String> onLanguage;
   final VoidCallback onTheme;
   final VoidCallback? onCollapse;
+  final VoidCallback? onUpgrade;
   final ValueChanged<AccountMenuAction> onAccount;
 
   String label(String en, String mn) => navText(language, en, mn);
@@ -66,13 +68,25 @@ class CinemaSidebar extends StatelessWidget {
         if (account.admin) (8, LucideIcons.shieldCheck, label('Admin', 'Админ')),
       ],
     };
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 190),
+      duration: disableAnimations ? Duration.zero : const Duration(milliseconds: 190),
       curve: Curves.easeOutCubic,
       width: collapsed ? collapsedWidth : expandedWidth,
       decoration: BoxDecoration(color: colors.sidebar,
         border: Border(right: BorderSide(color: colors.border))),
-      child: ClipRect(child: LayoutBuilder(builder: (context, box) {
+      child: ClipRect(child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: disableAnimations ? Duration.zero : const Duration(milliseconds: 360),
+        curve: Curves.easeOutCubic,
+        builder: (context, progress, child) => Opacity(
+          opacity: progress,
+          child: Transform.translate(
+            offset: Offset(-16 * (1 - progress), 0),
+            child: child,
+          ),
+        ),
+        child: LayoutBuilder(builder: (context, box) {
         final compact = box.maxWidth < 208;
         final brand = Material(
           type: MaterialType.transparency,
@@ -107,6 +121,9 @@ class CinemaSidebar extends StatelessWidget {
               const SizedBox(height: 6),
               Center(child: collapse),
             ],
+            if (onUpgrade case final upgrade?)
+              CinemaNavItem(icon: LucideIcons.crown, compact: compact,
+                title: label('Upgrade Membership', 'Гишүүнчлэл ахиулах'), onTap: upgrade),
             for (final group in groups.entries) ...[
               if (compact)
                 Divider(height: 12, indent: 9, endIndent: 9, color: colors.border)
@@ -141,7 +158,8 @@ class CinemaSidebar extends StatelessWidget {
               compact: compact, onTap: onTheme),
           ])),
         ]);
-      })),
+        }),
+      )),
     );
   }
 }
@@ -209,8 +227,11 @@ class _SidebarProfileState extends State<_SidebarProfile> {
                     Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: cinemaText(FontWeight.w700, TextStyle(color: colors.text, fontSize: 15))),
                     if (signedIn && handle != null)
-                      Text('@$handle', maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: cinemaText(FontWeight.w500, TextStyle(color: colors.muted, fontSize: 13))),
+                      Row(children: [
+                        Flexible(child: Text('@$handle', maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: cinemaText(FontWeight.w500, TextStyle(color: colors.muted, fontSize: 13)))),
+                        MembershipBadge((profile?['membership'] as Map?)?['plan']),
+                      ]),
                   ])),
                 Icon(LucideIcons.chevronDown, size: 16, color: colors.muted),
               ],

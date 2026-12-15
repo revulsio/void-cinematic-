@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
 import 'language.dart';
 
 const configuredOrigin = String.fromEnvironment('API_ORIGIN');
@@ -27,6 +28,7 @@ class MovieApi {
     String method = 'GET',
     Map<String, Object?>? data,
     Map<String, String>? query,
+    Duration timeout = const Duration(seconds: 20),
   }) async {
     final request = http.Request(
       method,
@@ -38,18 +40,23 @@ class MovieApi {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(data);
     }
-    return _send(request);
+    return _send(request, timeout);
   }
 
   void close() => _client.close();
 
-  Future<Map<String, dynamic>> _send(http.Request request) async {
+  Future<Map<String, dynamic>> _send(
+    http.Request request,
+    Duration timeout,
+  ) async {
     if (!kIsWeb && _cookie != null) request.headers['Cookie'] = _cookie!;
-    if (_csrf != null && request.method != 'GET') request.headers['X-CSRFToken'] = _csrf!;
+    if (_csrf != null && request.method != 'GET') {
+      request.headers['X-CSRFToken'] = _csrf!;
+    }
     final response = await _client
         .send(request)
         .then(http.Response.fromStream)
-        .timeout(Duration(seconds: 20));
+        .timeout(timeout);
     final cookie = response.headers['set-cookie'];
     if (!kIsWeb && cookie != null) {
       final value = cookie.split(';').first;
@@ -62,7 +69,9 @@ class MovieApi {
     }
     if (result['csrf_token'] case final String csrf) _csrf = csrf;
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw MovieApiError((result['error'] ?? result['detail'])?.toString() ?? 'Server error');
+      throw MovieApiError(
+        (result['error'] ?? result['detail'])?.toString() ?? 'Server error',
+      );
     }
     return result;
   }

@@ -37,8 +37,8 @@ const _english = <String, String>{
   'Санал ачаалсангүй. Дахин оролдоно уу.': 'Could not load picks. Try again.',
   'Тохирох кино олдсонгүй.': 'No matching movies.',
   '0–100 хооронд бүхэл тоо оруулна уу.': 'Enter a whole number from 0 to 100.',
-  '10-аас дээш тэмдэгт, тоо болон тэмдэгт ашиглаарай.':
-      'Use at least 10 characters, including numbers and symbols.',
+  'Дор хаяж 8 тэмдэгт оруулж, тоо болон тусгай тэмдэгт ашиглаарай.':
+      'Use at least 8 characters, including numbers and symbols.',
   '1880–2100 хооронд он оруулна уу.': 'Enter a year from 1880 to 2100.',
   '6 оронтой код оруулна уу.': 'Enter the six-digit code.',
   'AI зөвлөх': 'AI guide',
@@ -64,7 +64,7 @@ const _english = <String, String>{
   'Дараагийн киногоо олоорой': 'Find your next film',
   'Дараах': 'Next',
   'Дахин оролдох': 'Try again',
-  'Дор хаяж 10 тэмдэгт оруулна уу.': 'Enter at least 10 characters.',
+  'Дор хаяж 8 тэмдэгт оруулна уу.': 'Enter at least 8 characters.',
   'Дуусах он': 'To year',
   'Дэлгэрэнгүй': 'View details',
   'Жагсаалт, үнэлгээ ашиглахын тулд нэвтрэх':

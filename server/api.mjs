@@ -4,6 +4,7 @@ import { browse, details, genreIds, HttpError, itemById, person, searchSuggestio
 import { first, query, timestampNow, transaction } from "./db.mjs";
 import { recommendations } from "./recommendations.mjs";
 import * as profile from "./profile.mjs";
+import * as memberships from "./membership.mjs";
 
 function integer(value, { low = 1, high = 9_999_999_999, required = false } = {}) {
   if ((value == null || value === "") && !required) return null;
@@ -131,6 +132,15 @@ async function deleteReview(context, body) {
 const routes = new Map(Object.entries({
   "/health": { GET: () => ({ status: "ok", backend: "nextjs" }) },
   "/api/session": { GET: auth.sessionJson },
+  "/api/membership": { GET: memberships.overview },
+  "/api/membership/checkout": { POST: memberships.createInvoice },
+  "/api/membership/invoice": { GET: memberships.invoice, POST: memberships.invoice },
+  "/api/membership/accent": { POST: memberships.saveAccent },
+  "/api/membership/design": { POST: memberships.saveDesign },
+  "/api/membership/insights": { GET: memberships.insights },
+  "/api/membership/collections": { GET: memberships.collections, POST: memberships.collections },
+  "/api/membership/picks": { GET: memberships.diaryPicks },
+  "/api/admin/membership": { GET: memberships.adminOverview, POST: memberships.adminChange },
   "/register": { POST: (context, body) => auth.register(context, body, context.english) },
   "/login": { POST: (context, body) => auth.signIn(context, body, context.english) },
   "/logout": { POST: auth.signOut },
@@ -179,7 +189,7 @@ const routes = new Map(Object.entries({
   } },
   "/api/recommendations": { POST: (context, body) => {
     auth.member(context);
-    return recommendations(body.messages, context.language);
+    return recommendations(body.messages, context.language, body.memory);
   } },
 }));
 
@@ -230,6 +240,12 @@ export async function handleApi(request, path, after) {
     if (!["/health", "/api/catalog", "/api/search", "/api/picks", "/api/person"].includes(path)) Object.assign(context, await auth.loadSession(request));
     if (method !== "GET") {
       auth.checkCsrf(context, request);
+      if (path.startsWith("/api/membership/")) {
+        const checkout = path.endsWith("/checkout");
+        const polling = path.endsWith("/invoice");
+        await auth.rateLimit(request, checkout ? "membership-checkout" : polling ? "membership-poll" : "membership-update",
+          checkout ? 12 : polling ? 900 : 480, 3_600_000, auth.member(context), english);
+      }
       if (path.startsWith("/api/profile") || path.startsWith("/api/account/")) {
         const user = auth.member(context);
         const security = path.startsWith("/api/account/");
@@ -242,7 +258,7 @@ export async function handleApi(request, path, after) {
       } else if (path === "/login" || path === "/register" || path.startsWith("/api/auth/")) {
         await auth.rateLimit(request, "auth", 30, 3_600_000, null, english);
       }
-      if (path === "/api/recommendations") await auth.rateLimit(request, "recommendations", 10, 86_400_000, auth.member(context));
+      if (path === "/api/recommendations") await auth.rateLimit(request, "recommendations", 30, 3_600_000, auth.member(context), english);
     }
     const body = method === "GET" ? {} : await jsonBody(request,
       path === "/api/profile/image" ? 7_020_000 : undefined);

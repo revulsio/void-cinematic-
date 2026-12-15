@@ -12,3 +12,4 @@ voidcinema.sqlite3-shm
 voidcinema.sqlite3-wal
 node_modules/
 .next/
+.void-deck-build/

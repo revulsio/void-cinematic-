@@ -40,6 +40,16 @@ class CinemaRouteParser extends RouteInformationParser<CinemaLocation> {
         }
       }
     }
+    if (uri.path == '/membership/checkout') {
+      return (
+        routes: [
+          Uri(path: '/'),
+          Uri(path: '/membership'),
+          uri,
+        ],
+        browserParent: false,
+      );
+    }
     return (
       routes: isCatalogRoute(uri) ? [uri] : [Uri(path: '/'), uri],
       browserParent: false,

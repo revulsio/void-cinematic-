@@ -5,6 +5,7 @@ import 'account.dart';
 import 'cinema_hover.dart';
 import 'cinema_router.dart';
 import 'language.dart';
+import 'membership.dart';
 import 'movie_api.dart';
 import 'movie_details.dart';
 import 'movie_detail_widgets.dart';
@@ -210,6 +211,9 @@ class _ProfilePageState extends State<ProfilePage> {
     photo: data['photo'] as String?,
     name: data['display_name']?.toString() ?? '',
     handle: '@${data['username'] ?? ''}',
+    membershipPlan: obj(data['membership'])['plan'],
+    membershipAccent: membershipAccents[obj(data['membership'])['accent']],
+    membershipDesign: obj(data['membership'])['design'] as String?,
     memberSince: data['member_since'] == null ? null
       : pt('Member since ', 'Элссэн огноо: ') + dateText(data['member_since']),
     biography: data['biography'] as String?,
@@ -324,6 +328,14 @@ class _ProfilePageState extends State<ProfilePage> {
     await Navigator.push<void>(context, MaterialPageRoute(builder: (context) => Scaffold(
       appBar: AppBar(title: Text(pt('Account settings', 'Бүртгэлийн тохиргоо'))),
       body: ListView(padding: const EdgeInsets.all(18), children: [
+        ListTile(leading: MembershipBadge((data['membership'] as Map?)?['plan']),
+          title: Text(memberText('Manage membership', 'Гишүүнчлэл удирдах')),
+          subtitle: Text(planName((data['membership'] as Map?)?['plan'])),
+          onTap: () async {
+            await Navigator.push<void>(context, MaterialPageRoute(
+              builder: (_) => MembershipPage(account: account)));
+            if (mounted) reload();
+          }),
         ListTile(leading: const Icon(LucideIcons.user), title: Text(pt('Personal information', 'Хувийн мэдээлэл')),
           onTap: () => mutate(() async { final latest = await fetch(); return mounted && await editAbout(latest); },
             refreshSidebar: true)),

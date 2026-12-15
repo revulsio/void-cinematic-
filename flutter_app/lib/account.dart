@@ -298,7 +298,6 @@ class _AccountPageState extends State<AccountPage> {
   Widget passwordField({required bool repeat}) => TextFormField(
     controller: repeat ? confirm : password,
     obscureText: repeat ? hideConfirm : hide,
-    enabled: !busy,
     autocorrect: false,
     enableSuggestions: false,
     inputFormatters: [LengthLimitingTextInputFormatter(128)],
@@ -311,6 +310,10 @@ class _AccountPageState extends State<AccountPage> {
           : AutofillHints.password,
     ],
     onChanged: (_) => setState(() => error = null),
+    // Submitting should not take focus away from a password that needs editing.
+    onEditingComplete: repeat || (!registration && resetStep == 0)
+        ? () {}
+        : null,
     onFieldSubmitted: repeat || (!registration && resetStep == 0)
         ? (_) => submit()
         : null,
@@ -319,8 +322,8 @@ class _AccountPageState extends State<AccountPage> {
       if (repeat && value != password.text) {
         return tr('Нууц үг таарахгүй байна.');
       }
-      if ((registration || resetStep == 2) && value.length < 10) {
-        return tr('Дор хаяж 10 тэмдэгт оруулна уу.');
+      if ((registration || resetStep == 2) && value.length < 8) {
+        return tr('Дор хаяж 8 тэмдэгт оруулна уу.');
       }
       return null;
     },
@@ -334,12 +337,10 @@ class _AccountPageState extends State<AccountPage> {
             IconButton(
               tooltip: label('Нууц үг арилгах', 'Clear password'),
               icon: const Icon(LucideIcons.x),
-              onPressed: busy
-                  ? null
-                  : () {
-                      (repeat ? confirm : password).clear();
-                      setState(() => error = null);
-                    },
+              onPressed: () {
+                (repeat ? confirm : password).clear();
+                setState(() => error = null);
+              },
             ),
           IconButton(
             tooltip: (repeat ? hideConfirm : hide)
@@ -378,7 +379,7 @@ class _AccountPageState extends State<AccountPage> {
         ? tr('Бүртгэл үүсгэх')
         : tr('Тавтай морил');
     final score = [
-      password.text.length >= 10,
+      password.text.length >= 8,
       password.text.length >= 14,
       RegExp(r'[0-9]').hasMatch(password.text),
       RegExp(r'[^\w\s]').hasMatch(password.text),
@@ -492,7 +493,7 @@ class _AccountPageState extends State<AccountPage> {
                                   score >= 3
                                       ? tr('Сайн')
                                       : tr(
-                                          '10-аас дээш тэмдэгт, тоо болон тэмдэгт ашиглаарай.',
+                                          'Дор хаяж 8 тэмдэгт оруулж, тоо болон тусгай тэмдэгт ашиглаарай.',
                                         ),
                                 ),
                                 SizedBox(height: 12),

@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { member } from "./auth.mjs";
 import { genreIds, HttpError, itemById } from "./catalog.mjs";
 import { first, query, transaction } from "./db.mjs";
+import { membership } from "./membership.mjs";
 
 export const visibilityKeys = [
   "profile", "photo", "cover", "biography", "genres", "top", "explanations",
@@ -112,6 +113,8 @@ export async function getProfile(context) {
   const tab = context.params.get("tab") || "overview";
   const result = { id, owner, username: row?.username ?? shorthand(id),
     display_name: row?.display_name ?? user.full_name, member_since: user.date_joined };
+  const style = await membership(id);
+  if (style.plan !== "free") result.membership = { plan: style.plan, accent: style.accent, design: style.design };
   if (owner) {
     result.visibility = visibility;
     result.access = await query("SELECT viewer_id AS id, blocked FROM void_profile_access WHERE owner_id = ? ORDER BY viewer_id", id);

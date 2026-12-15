@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'movie_api.dart';
+import 'membership.dart';
 import 'profile_controls.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -40,6 +41,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
         return ListView(
           padding: EdgeInsets.all(20),
           children: [
+            ListTile(
+              leading: const Icon(LucideIcons.crown),
+              title: Text(memberText('Demo subscriptions', 'Демо гишүүнчлэл')),
+              onTap: () => Navigator.push<void>(context, MaterialPageRoute(
+                builder: (_) => MembershipAdminPage(api: widget.api))),
+            ),
             ListTile(
               leading: const Icon(LucideIcons.flag),
               title: Text(pt('Profile reports', 'Профайлын гомдол')),
