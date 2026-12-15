@@ -65,6 +65,24 @@ Deploy дууссаны дараа `/health`, `/flutter/` болон бүртг�
 зөвлөмж шууд үүсгэхгүй. Чатын түүх зөвхөн нээлттэй дэлгэцийн санах ойд
 байх бөгөөд шинэ чат эхлүүлэх эсвэл яриа цэвэрлэхэд арилна.
 
+## Vercel дээр байршуулах
+
+`revulsio/MovieDB_Improved` репог Next.js preset, үндсэн root directory-той
+импортлоно. Production Branch нь `void-cinema-vercel` байна. Build Command override
+хийхгүй: `vercel.json` Flutter Web болон Next.js-ийг хамтад нь build хийнэ.
+
+Vercel-ийн runtime файлд бичих боломжгүй тул байнгын PostgreSQL ашиглана.
+Project → Environment Variables хэсэгт `POSTGRES_HOST`, `POSTGRES_PORT`,
+`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_SSLMODE`-ийг
+PostgreSQL үйлчилгээний өгсөн утгаар тохируулна. Дотоод Render hostname биш,
+Vercel-ээс хүрэх PostgreSQL endpoint ашиглана. Одоо байгаа SQLite өгөгдөл
+автоматаар шилжихгүй.
+
+Серверийн шаардлагатай TMDB, Brevo, MDPay болон session-ийн тохиргоог
+Vercel-д тусад нь оруулна. Локал `.env`-г бүхлээр нь импортлохгүй.
+`AI_PROVIDER=catalog`-аар ажиллуулж, deploy дууссаны дараа `/health`,
+`/flutter/membership` болон нэвтрэлтийг шалгана.
+
 ## Тест
 
 ```powershell

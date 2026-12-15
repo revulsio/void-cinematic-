@@ -50,6 +50,9 @@ function connect() {
       },
     };
   }
+  if (process.env.VERCEL === "1") {
+    throw new Error("Vercel requires a persistent PostgreSQL database. Set POSTGRES_DB and its connection settings.");
+  }
   const sqlite = new DatabaseSync(process.env.VOID_SQLITE_PATH || "voidcinema.sqlite3");
   sqlite.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;");
   let pending = Promise.resolve();

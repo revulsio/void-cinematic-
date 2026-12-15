@@ -1,0 +1,4 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "flutter_sdk=\"$(mktemp -d)\" && git clone --depth 1 --branch 3.47.5 https://github.com/flutter/flutter.git \"$flutter_sdk\" && (cd flutter_app && \"$flutter_sdk/bin/flutter\" pub get && \"$flutter_sdk/bin/flutter\" build web --release --base-href /flutter/) && npm run build"
+}
