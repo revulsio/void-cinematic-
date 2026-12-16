@@ -111,7 +111,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<bool> editAbout(Data data) async {
     final name = TextEditingController(text: data['display_name'] as String?);
-    final username = TextEditingController(text: data['username'] as String?);
+    final username = TextEditingController(text: visibleProfileHandle(data['username'] as String?));
     final bio = TextEditingController(text: data['biography'] as String?);
     final actors = TextEditingController(text: strings(data['actors']).join(', '));
     final directors = TextEditingController(text: strings(data['directors']).join(', '));
@@ -122,7 +122,7 @@ class _ProfilePageState extends State<ProfilePage> {
         crossAxisAlignment: CrossAxisAlignment.start, children: [
           pf(name, pt('Display name', 'Харагдах нэр'), limit: 80, needed: true),
           pf(username, pt('Username', 'Хэрэглэгчийн нэр'), limit: 24,
-            validator: (value) => value == data['username'] || RegExp(r'^(?!member-)[a-zA-Z0-9][a-zA-Z0-9_-]{2,23}$').hasMatch(value ?? '')
+            validator: (value) => (value == '' && visibleProfileHandle(data['username'] as String?) == null) || value == data['username'] || RegExp(r'^(?!member-)[a-zA-Z0-9][a-zA-Z0-9_-]{2,23}$').hasMatch(value ?? '')
               ? null : pt('Use 3–24 letters, digits, underscores or hyphens.', '3–24 латин үсэг, тоо, доогуур зураас эсвэл зураас ашиглана уу.')),
           pf(bio, pt('Biography', 'Миний тухай'), lines: 4, limit: 1000),
           pf(actors, pt('Favorite actors (comma-separated)', 'Дуртай жүжигчид (таслалаар)'), limit: 1000),
@@ -138,11 +138,11 @@ class _ProfilePageState extends State<ProfilePage> {
           ])),
         ],
       ), () async {
-        final check = await account.api.request('/api/profile/username', query: {'username': username.text});
-        if (check['available'] != true && username.text != data['username']) {
+        final check = username.text.isEmpty ? null : await account.api.request('/api/profile/username', query: {'username': username.text});
+        if (check != null && check['available'] != true && username.text != data['username']) {
           throw MovieApiError(pt('That profile username is unavailable.', 'Энэ хэрэглэгчийн нэрийг ашиглах боломжгүй.'));
         }
-        await post('/api/profile', {'display_name': name.text, 'username': username.text, 'biography': bio.text,
+        await post('/api/profile', {'display_name': name.text, 'username': username.text.isEmpty ? data['username'] : username.text, 'biography': bio.text,
           'actors': parse(actors), 'directors': parse(directors), 'genres': tags.toList()}, query: {'section': 'about'});
         await account.refresh().catchError((Object _) {});
       });
@@ -210,7 +210,7 @@ class _ProfilePageState extends State<ProfilePage> {
     cover: data['cover'] as String?,
     photo: data['photo'] as String?,
     name: data['display_name']?.toString() ?? '',
-    handle: '@${data['username'] ?? ''}',
+    handle: visibleProfileHandle(data['username'] as String?),
     membershipPlan: obj(data['membership'])['plan'],
     membershipAccent: membershipAccents[obj(data['membership'])['accent']],
     membershipDesign: obj(data['membership'])['design'] as String?,

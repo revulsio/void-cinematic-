@@ -226,9 +226,9 @@ class _SidebarProfileState extends State<_SidebarProfile> {
                   mainAxisSize: MainAxisSize.min, children: [
                     Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: cinemaText(FontWeight.w700, TextStyle(color: colors.text, fontSize: 15))),
-                    if (signedIn && handle != null)
+                    if (signedIn)
                       Row(children: [
-                        Flexible(child: Text('@$handle', maxLines: 1, overflow: TextOverflow.ellipsis,
+                        if (visibleProfileHandle(handle) != null) Flexible(child: Text('@$handle', maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: cinemaText(FontWeight.w500, TextStyle(color: colors.muted, fontSize: 13)))),
                         MembershipBadge((profile?['membership'] as Map?)?['plan']),
                       ]),

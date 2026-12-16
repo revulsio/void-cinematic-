@@ -539,11 +539,11 @@ class _MovieDetailsState extends State<MovieDetails> {
               ),
             ),
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: desktop ? 560 : 410),
+              constraints: BoxConstraints(minHeight: desktop ? 660 : 470),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   inset,
-                  desktop ? 134 : 100,
+                  desktop ? 214 : 152,
                   inset,
                   30,
                 ),
@@ -935,7 +935,7 @@ class _MovieDetailsState extends State<MovieDetails> {
                     TextButton.icon(
                       onPressed: () => openProfile(context, widget.account, id: id),
                       icon: const Icon(LucideIcons.circleUserRound, size: 17),
-                      label: Text([value(review['who']), if (value(review['profile_username']) case final handle?) '@$handle']
+                      label: Text([value(review['who']), if (visibleProfileHandle(value(review['profile_username'])) case final handle?) '@$handle']
                         .nonNulls.join(' · ')),
                     )
                   else

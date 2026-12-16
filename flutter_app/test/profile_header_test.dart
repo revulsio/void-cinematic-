@@ -9,9 +9,9 @@ import 'package:moviedb_flutter/profile_header.dart';
 
 void main() {
   for (final (width, coverHeight, diameter, brightness) in [
-    (1200.0, 360.0, 152.0, Brightness.dark),
-    (760.0, 278.0, 132.0, Brightness.light),
-    (320.0, 210.0, 112.0, Brightness.dark),
+    (1200.0, 420.0, 152.0, Brightness.dark),
+    (760.0, 330.0, 132.0, Brightness.light),
+    (320.0, 248.0, 112.0, Brightness.dark),
   ]) {
     testWidgets('profile cover and avatar geometry at $width', (tester) async {
       await tester.binding.setSurfaceSize(Size(width, 760));
@@ -22,7 +22,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         theme: cinemaTheme(brightness),
         home: Scaffold(body: SingleChildScrollView(child: ProfileHeader(
-          cover: image, photo: image, name: 'Profile owner', handle: '@movie-fan',
+          cover: image, photo: image, name: 'Profile owner', handle: 'movie-fan',
           biography: 'A biography beside the avatar.', memberSince: 'Member since 2020',
           changePhotoLabel: 'Change profile photo', onChangePhoto: () => edits++,
           actions: const Text('Profile actions'),

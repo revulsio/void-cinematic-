@@ -26,7 +26,8 @@ class ProfileHeader extends StatefulWidget {
   });
 
   final String? cover, photo, memberSince, biography;
-  final String name, handle, changePhotoLabel;
+  final String name, changePhotoLabel;
+  final String? handle;
   final Widget actions;
   final VoidCallback? onChangePhoto;
   final Object? membershipPlan;
@@ -282,8 +283,8 @@ class _ProfileHeaderState extends State<ProfileHeader> {
           runSpacing: 5,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              widget.handle,
+            if (widget.handle case final handle?) Text(
+              '@$handle',
               style: theme.textTheme.titleMedium?.copyWith(
                 color: widget.membershipAccent ?? colors.primary,
               ),
@@ -317,10 +318,10 @@ class _ProfileHeaderState extends State<ProfileHeader> {
       final panorama = widget.membershipDesign == 'panorama';
       final animated = panorama || widget.membershipDesign == 'marquee';
       final coverHeight = (desktop
-          ? 360.0
+          ? (box.maxWidth * .32).clamp(420.0, 500.0)
           : tablet
-          ? 278.0
-          : 210.0) + (panorama ? 62 : 0);
+          ? 330.0
+          : 248.0) + (panorama ? 62 : 0);
       final diameter = desktop
           ? 152.0
           : tablet
