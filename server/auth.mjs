@@ -335,13 +335,16 @@ function publicOrigin() {
 }
 const loopback = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
 const localOrigins = ["http://localhost:5001", "http://127.0.0.1:5001"];
+const vercelProjectOrigin = "https://void-cinematic-ssvz.vercel.app";
 
 function requestOrigins(request) {
   const primary = publicOrigin();
   const entries = (process.env.VOID_TRUSTED_ORIGINS || "").split(",")
     .map(value => value.trim()).filter(Boolean).map(configuredOrigin);
   const valid = !entries.includes(null) && (!process.env.VOID_PUBLIC_ORIGIN?.trim() || !!primary);
-  const allowed = [...localOrigins, ...entries.filter(Boolean)];
+  // The stable project alias may differ from Vercel's selected production URL.
+  // Match it against Host; unlike the primary origin, it is not a proxy fallback.
+  const allowed = [...localOrigins, vercelProjectOrigin, ...entries.filter(Boolean)];
   if (primary) allowed.push(primary);
 
   const headers = request.headers;

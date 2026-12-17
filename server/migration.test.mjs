@@ -23,6 +23,16 @@ delete process.env.VOID_SECURE_COOKIES;
 delete process.env.VOID_TRUST_PROXY;
 const film = { id: "12345678-example", title: "Castle", release_date: "1986", director: "Director", producer: "Producer", rt_score: "90" };
 
+test("accepts same-origin Vercel registration and rejects a different origin", async () => {
+  const host = "void-cinematic-ssvz.vercel.app";
+  const request = client(`https://${host}`);
+  const register = origin => request("/register?lang=en", {
+    method: "POST", headers: { host, origin }, body: {},
+  });
+  assert.equal((await register(`https://${host}`)).status, 400);
+  assert.equal((await register("https://other-project.vercel.app")).status, 403);
+});
+
 test("public search groups people and unique movies, and uses weekly trends for an empty query", async t => {
   process.env.TMDB_ACCESS_TOKEN = "test";
   t.after(() => { process.env.TMDB_ACCESS_TOKEN = ""; });
