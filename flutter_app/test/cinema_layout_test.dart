@@ -52,6 +52,14 @@ void main() {
     await tester.tap(find.text('Liked only'));
     await tester.pumpAndSettle();
     expect(opened, [3]);
+    await tester.tap(find.byType(ChoiceChip).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved only'), findsNothing);
+    expect(find.text('Saved and liked'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'LIKED ONLY');
+    await tester.pumpAndSettle();
+    expect(find.text('Saved and liked'), findsNothing);
+    expect(find.text('Liked only'), findsOneWidget);
   });
 
   test('Catalog columns follow the available width beside either sidebar', () {

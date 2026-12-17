@@ -145,12 +145,23 @@ class _MovieDbState extends State<MovieDb> {
           )),
         ))),
       ),
-      'settings' => Scaffold(
-        appBar: AppBar(title: Text(tr('Тохиргоо'))),
-        body: ListTile(leading: const Icon(LucideIcons.sunMoon),
-          title: Text(tr('Харагдах горим солих')), onTap: toggleTheme)),
-      _ => Scaffold(appBar: AppBar(), body: Center(
-        child: Text(navText(cinemaLanguage, 'Page not found', 'Хуудас олдсонгүй')))),
+      'settings' => CinemaSettings(account: account, memory: searchMemory,
+        onTheme: toggleTheme, onLanguage: changeLanguage),
+      _ => Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(LucideIcons.film, size: 48),
+          const SizedBox(height: 16),
+          Text(navText(cinemaLanguage, 'Page not found', 'Хуудас олдсонгүй'),
+            style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: () => router.push<void>(context, Uri(path: '/')),
+            icon: const Icon(LucideIcons.house),
+            label: Text(navText(cinemaLanguage, 'Back to home', 'Нүүр хуудас руу буцах')),
+          ),
+        ])),
+      ),
     };
   }
 
@@ -464,20 +475,8 @@ class _CatalogState extends State<Catalog> {
         await showRecommendations();
       case 7:
         await openCinemaRoute<void>(context, Uri(path: '/settings'),
-          (context) => AlertDialog(
-            title: Text(tr('Тохиргоо')),
-            content: ListTile(
-              leading: const Icon(LucideIcons.sunMoon, size: 21),
-              title: Text(tr('Харагдах горим солих')),
-              onTap: widget.onToggleTheme,
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(tr('Хаах')),
-              ),
-            ],
-          ),
+          (_) => CinemaSettings(account: account, memory: searchMemory,
+            onTheme: widget.onToggleTheme, onLanguage: widget.onLanguageChanged),
         );
       case 8:
         await openAdmin();
@@ -1023,6 +1022,99 @@ class MovieTile extends StatelessWidget {
   }
 }
 
+class CinemaSettings extends StatelessWidget {
+  const CinemaSettings({super.key, required this.account, required this.memory,
+    required this.onTheme, required this.onLanguage});
+
+  final Account account;
+  final CinemaSearchMemory memory;
+  final VoidCallback onTheme;
+  final ValueChanged<String> onLanguage;
+
+  String label(String en, String mn) => navText(cinemaLanguage, en, mn);
+
+  Future<void> clearHistory(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(label('Clear search history on this device?',
+          'Энэ төхөөрөмж дээрх хайлтын түүхийг арилгах уу?')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false),
+            child: Text(label('Cancel', 'Цуцлах'))),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true),
+            child: Text(label('Clear', 'Арилгах'))),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) memory.clearHistory();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(label('Settings', 'Тохиргоо'))),
+      body: SafeArea(child: Align(alignment: Alignment.topCenter,
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            Card(child: Column(children: [
+              SwitchListTile(
+                secondary: const Icon(LucideIcons.sunMoon),
+                title: Text(label('Dark mode', 'Бараан горим')),
+                value: theme.brightness == Brightness.dark,
+                onChanged: (_) => onTheme(),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(LucideIcons.languages),
+                title: Text(label('Language', 'Хэл')),
+                trailing: DropdownButton<String>(
+                  value: cinemaLanguage,
+                  items: const [
+                    DropdownMenuItem(value: 'mn', child: Text('Монгол')),
+                    DropdownMenuItem(value: 'en', child: Text('English')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onLanguage(value);
+                  },
+                ),
+              ),
+            ])),
+            const SizedBox(height: 12),
+            ListenableBuilder(listenable: account, builder: (context, _) =>
+              Card(child: account.username == null
+                ? ListTile(leading: const Icon(LucideIcons.logIn),
+                    title: Text(label('Sign in', 'Нэвтрэх')),
+                    onTap: () => openAccount(context, account))
+                : Column(children: [
+                    for (final (action, icon, title) in [
+                      (AccountMenuAction.edit, LucideIcons.pencil, label('Edit profile', 'Профайл засах')),
+                      (AccountMenuAction.settings, LucideIcons.userRound, label('Account settings', 'Бүртгэлийн тохиргоо')),
+                      (AccountMenuAction.privacy, LucideIcons.shield, label('Privacy', 'Нууцлал')),
+                    ])
+                      ListTile(leading: Icon(icon), title: Text(title),
+                        trailing: const Icon(LucideIcons.chevronRight),
+                        onTap: () => openProfile(context, account, initialAction: action,
+                          onTheme: onTheme, onLanguage: onLanguage)),
+                  ]))),
+            const SizedBox(height: 12),
+            ListenableBuilder(listenable: memory, builder: (context, _) =>
+              Card(child: ListTile(
+                leading: const Icon(LucideIcons.history),
+                title: Text(label('Clear search history', 'Хайлтын түүхийг арилгах')),
+                subtitle: Text(label('On this device · ${memory.recent.length}',
+                  'Энэ төхөөрөмж дээр · ${memory.recent.length}')),
+                trailing: const Icon(LucideIcons.trash2),
+                onTap: memory.recent.isEmpty ? null : () => clearHistory(context),
+              ))),
+          ]),
+        ),
+      )),
+    );
+  }
+}
+
 class SavedMovies extends StatefulWidget {
   const SavedMovies({
     super.key,
@@ -1037,6 +1129,8 @@ class SavedMovies extends StatefulWidget {
 }
 
 class _SavedMoviesState extends State<SavedMovies> {
+  String filter = 'ALL';
+  String query = '';
   late var results = widget.account.api.request('/api/collection');
 
   void reload() {
@@ -1048,7 +1142,10 @@ class _SavedMoviesState extends State<SavedMovies> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr('Хадгалсан кино'))),
+    appBar: AppBar(title: Text(tr('Хадгалсан кино')), actions: [
+      IconButton(tooltip: navText(cinemaLanguage, 'Refresh', 'Шинэчлэх'),
+        onPressed: reload, icon: const Icon(LucideIcons.refreshCw)),
+    ]),
     body: FutureBuilder(
       future: results,
       builder: (context, snapshot) {
@@ -1066,6 +1163,7 @@ class _SavedMoviesState extends State<SavedMovies> {
         final data = snapshot.requireData;
         final movies = <int, Movie>{};
         for (final kind in ['WATCHLIST', 'LIKED']) {
+          if (filter != 'ALL' && filter != kind) continue;
           for (final row in (data[kind] as List).whereType<Map<String, dynamic>>()) {
             final movie = Movie(row);
             if (movie.id case final int id) {
@@ -1073,21 +1171,65 @@ class _SavedMoviesState extends State<SavedMovies> {
             }
           }
         }
-        return buildList(movies.values.toList());
+        final matches = movies.values.where((movie) =>
+          movie.title.toLowerCase().contains(query)).toList();
+        return CustomScrollView(slivers: [
+          SliverToBoxAdapter(child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: CinemaLayout.gutter(MediaQuery.sizeOf(context).width)),
+            child: Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final (key, title) in [
+                  ('ALL', navText(cinemaLanguage, 'All', 'Бүгд')),
+                  ('WATCHLIST', navText(cinemaLanguage, 'Watchlist', 'Үзэх жагсаалт')),
+                  ('LIKED', navText(cinemaLanguage, 'Liked', 'Таалагдсан')),
+                ])
+                  ChoiceChip(label: Text(title), selected: filter == key,
+                    onSelected: (_) => setState(() => filter = key)),
+                SizedBox(width: 260, child: TextField(
+                  controller: searchController,
+                  onChanged: (value) => setState(() => query = value.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    hintText: navText(cinemaLanguage, 'Search saved movies', 'Хадгалсан киноноос хайх'),
+                    prefixIcon: const Icon(LucideIcons.search),
+                    suffixIcon: searchController.text.isEmpty ? null : IconButton(
+                      tooltip: navText(cinemaLanguage, 'Clear', 'Арилгах'),
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () {
+                        searchController.clear();
+                        setState(() => query = '');
+                      },
+                    ),
+                  ),
+                )),
+              ]),
+          )),
+          buildList(matches),
+        ]);
       },
     ),
   );
 
+  final searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
   Widget buildList(List<Movie> items) => items.isEmpty
-      ? Center(child: Text(tr('Энэ жагсаалт одоогоор хоосон байна.')))
-      : LayoutBuilder(
+      ? SliverFillRemaining(hasScrollBody: false,
+          child: Center(child: Text(query.isEmpty ? tr('Энэ жагсаалт одоогоор хоосон байна.')
+          : navText(cinemaLanguage, 'No matching movies', 'Тохирох кино олдсонгүй'))))
+      : SliverLayoutBuilder(
           builder: (context, constraints) {
-            final gutter = CinemaLayout.gutter(constraints.maxWidth);
+            final gutter = CinemaLayout.gutter(constraints.crossAxisExtent);
             final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-            return GridView.builder(
+            return SliverPadding(
               padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 24),
+              sliver: SliverGrid.builder(
               gridDelegate: CinemaLayout.grid(
-                constraints.maxWidth - 2 * gutter,
+                constraints.crossAxisExtent - 2 * gutter,
                 textScale: textScale,
               ),
               itemCount: items.length,
@@ -1101,6 +1243,7 @@ class _SavedMoviesState extends State<SavedMovies> {
                   },
                 );
               },
+              ),
             );
           },
         );

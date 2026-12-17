@@ -60,6 +60,12 @@ class CinemaSearchMemory extends ChangeNotifier {
     _persist();
   }
 
+  void clearHistory() {
+    _edited = true;
+    recent.clear();
+    _persist();
+  }
+
   void _persist() {
     notifyListeners();
     final snapshot = List<String>.of(recent);
